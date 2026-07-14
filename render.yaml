@@ -1,0 +1,37 @@
+# Render Blueprint — deploys the FastAPI backend + React frontend, both free.
+# In Render: New > Blueprint, connect this repo, and it reads this file.
+# (If the Blueprint gives any trouble, the README has manual dashboard steps.)
+
+services:
+  # ── Backend: FastAPI (the agent) ───────────────────────────────
+  - type: web
+    name: jobagent-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+
+  # ── Frontend: React static site ────────────────────────────────
+  - type: web
+    name: jobagent-frontend
+    runtime: static
+    rootDir: frontend
+    plan: free
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Points the frontend at the backend above. api.js adds https:// for us.
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: jobagent-backend
+          property: host
+    routes:
+      # SPA fallback so client-side routing works.
+      - type: rewrite
+        source: /*
+        destination: /index.html
